@@ -75,7 +75,6 @@ export default function NewRequisition() {
         priority,
         justification,
         total_amount: total,
-        req_number: '',
       })
       .select()
       .single();
