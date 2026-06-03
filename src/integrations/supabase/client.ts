@@ -2,13 +2,30 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const rawUrl = import.meta.env.VITE_SUPABASE_URL ?? '';
+const rawProjectId = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? '';
+const rawKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
+
+const SUPABASE_URL = String(rawUrl).replace(/^['"]|['"]$/g, '').trim();
+const SUPABASE_PROJECT_ID = String(rawProjectId).replace(/^['"]|['"]$/g, '').trim();
+const SUPABASE_PUBLISHABLE_KEY = String(rawKey).replace(/^['"]|['"]$/g, '').trim();
+
+const resolvedUrl = SUPABASE_URL || (SUPABASE_PROJECT_ID ? `https://${SUPABASE_PROJECT_ID}.supabase.co` : '');
+
+if (!resolvedUrl || !SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error(
+    'Missing Supabase configuration. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in your .env file.'
+  );
+}
+
+if (!/^https?:\/\//i.test(resolvedUrl)) {
+  throw new Error('Invalid Supabase URL. VITE_SUPABASE_URL must begin with https://');
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const supabase = createClient<Database>(resolvedUrl, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: localStorage,
     persistSession: true,
